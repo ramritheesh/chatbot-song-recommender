@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion-Based Song Recommender Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1400px;
+            height: 90vh;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .chat-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid #e0e0e0;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .emotion-display {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 20px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .user-message {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+
+        .bot-message {
+            background: #e9ecef;
+            color: #333;
+            margin-right: auto;
+            border-bottom-left-radius: 5px;
+        }
+
+        .input-section {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-section input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-section input:focus {
+            border-color: #007bff;
+        }
+
+        .send-btn {
+            padding: 12px 24px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        .send-btn:hover {
+            background: #0056b3;
+        }
+
+        .songs-section {
+            width: 400px;
+            background: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .songs-header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .songs-container {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .recommended-songs, .similar-songs {
+            padding: 20px;
+        }
+
+        .recommended-songs {
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .songs-list h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .song-item {
+            background: #f8f9fa;
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid #007bff;
+        }
+
+        .song-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .song-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .song-artist {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .emotion-indicator {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .emotion-joy { background: #fff3cd; color: #856404; }
+        .emotion-sadness { background: #d1ecf1; color: #0c5460; }
+        .emotion-anger { background: #f8d7da; color: #721c24; }
+        .emotion-confident { background: #d4edda; color: #155724; }
+        .emotion-fear { background: #f8d7da; color: #721c24; }
+        .emotion-analytical { background: #e2e3e5; color: #383d41; }
+        .emotion-neutral { background: #e2e3e5; color: #383d41; }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                height: 100vh;
+                width: 100%;
+                border-radius: 0;
+            }
+            
+            .songs-section {
+                width: 100%;
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="chat-section">
+            <div class="header">
+                <h1>🎵 Emotion-Based Song Recommender Chatbot</h1>
+                <p>Chat with me and I'll recommend songs based on your mood!</p>
+            </div>
+            
+            <div class="emotion-display">
+                Current Emotion: <span class="emotion-indicator emotion-neutral" id="currentEmotion">Neutral</span>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="message bot-message">
+                    🤖 Hello! I'm your chatbot with emotion detection and song recommendations! 
+                    I'll analyze your mood and suggest songs to match how you're feeling! 
+                    Try saying something like "I'm feeling happy today!" or "I'm sad about something"
+                </div>
+            </div>
+            
+            <div class="input-section">
+                <input type="text" id="messageInput" placeholder="Type your message here..." onkeypress="handleKeyPress(event)">
+                <button class="send-btn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+        
+        <div class="songs-section">
+            <div class="songs-header">
+                <h2>🎵 Song Recommendations</h2>
+            </div>
+            
+            <div class="songs-container">
+                <div class="recommended-songs">
+                    <h3>Recommended for your mood:</h3>
+                    <div id="recommendedSongs" class="loading">
+                        Start chatting to get song recommendations!
+                    </div>
+                </div>
+                
+                <div class="similar-songs">
+                    <h3>Similar songs:</h3>
+                    <div id="similarSongs" class="loading">
+                        Click on a recommended song to find similar ones!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let conversationContext = [];
+        let currentEmotion = 'neutral';
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message to chat
+            addMessage(message, 'user');
+            input.value = '';
+            
+            // Add to conversation context
+            conversationContext.push(message);
+            if (conversationContext.length > 3) {
+                conversationContext.shift(); // Keep only last 3 messages
+            }
+            
+            try {
+                // Step 1: Analyze tone
+                const toneResponse = await fetch('http://127.0.0.1:5000/tone', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: message })
+                });
+                
+                const toneData = await toneResponse.json();
+                
+                if (toneData.success) {
+                    currentEmotion = toneData.tone;
+                    updateEmotionDisplay(currentEmotion);
+                    
+                    // Step 2: Get chatbot response
+                    const chatResponse = await fetch('http://127.0.0.1:5000/response', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            context: conversationContext,
+                            emotion: currentEmotion
+                        })
+                    });
+                    
+                    const chatData = await chatResponse.json();
+                    
+                    if (chatData.success) {
+                        addMessage(chatData.response, 'bot');
+                        
+                        // Add bot response to context
+                        conversationContext.push(chatData.response);
+                        if (conversationContext.length > 3) {
+                            conversationContext.shift();
+                        }
+                    }
+                    
+                    // Step 3: Get song recommendations
+                    await getSongRecommendations(currentEmotion);
+                } else {
+                    addMessage('Sorry, I had trouble understanding your emotion. Could you try again?', 'bot');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage('Sorry, I\'m having trouble connecting to my brain. Make sure the Flask server is running!', 'bot');
+            }
+        }
+
+        function addMessage(text, sender) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            
+            if (sender === 'bot') {
+                // Add emotion emoji based on detected emotion
+                const emoji = getEmotionEmoji(currentEmotion);
+                messageDiv.innerHTML = `${emoji} ${text}`;
+            } else {
+                messageDiv.textContent = text;
+            }
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function updateEmotionDisplay(emotion) {
+            const emotionSpan = document.getElementById('currentEmotion');
+            emotionSpan.textContent = emotion.charAt(0).toUpperCase() + emotion.slice(1);
+            emotionSpan.className = `emotion-indicator emotion-${emotion}`;
+        }
+
+        function getEmotionEmoji(emotion) {
+            const emojis = {
+                'joy': '😊',
+                'sadness': '😢',
+                'anger': '😠',
+                'confident': '💪',
+                'fear': '😨',
+                'analytical': '🤔',
+                'tentative': '😐',
+                'neutral': '🤖'
+            };
+            return emojis[emotion] || '🤖';
+        }
+
+        async function getSongRecommendations(emotion) {
+            try {
+                const response = await fetch('http://127.0.0.1:5000/songs', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ emotion: emotion })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayRecommendedSongs(data.songs, data.tag);
+                }
+            } catch (error) {
+                console.error('Error fetching songs:', error);
+                document.getElementById('recommendedSongs').innerHTML = '<p class="loading">Error loading songs</p>';
+            }
+        }
+
+        function displayRecommendedSongs(songs, tag) {
+            const container = document.getElementById('recommendedSongs');
+            
+            if (songs.length === 0) {
+                container.innerHTML = `<p class="loading">No songs found for ${tag} mood</p>`;
+                return;
+            }
+            
+            container.innerHTML = songs.map(song => `
+                <div class="song-item" onclick="getSimilarSongs('${song.name}', '${song.artist}')">
+                    <div class="song-name">🎵 ${song.name}</div>
+                    <div class="song-artist">by ${song.artist}</div>
+                </div>
+            `).join('');
+        }
+
+        async function getSimilarSongs(trackName, artistName) {
+            try {
+                const response = await fetch('http://127.0.0.1:5000/similarsongs', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        track_name: trackName,
+                        artist_name: artistName
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displaySimilarSongs(data.similar_songs);
+                }
+            } catch (error) {
+                console.error('Error fetching similar songs:', error);
+                document.getElementById('similarSongs').innerHTML = '<p class="loading">Error loading similar songs</p>';
+            }
+        }
+
+        function displaySimilarSongs(songs) {
+            const container = document.getElementById('similarSongs');
+            
+            if (songs.length === 0) {
+                container.innerHTML = '<p class="loading">No similar songs found</p>';
+                return;
+            }
+            
+            container.innerHTML = songs.map(song => `
+                <div class="song-item">
+                    <div class="song-name">🎵 ${song.name}</div>
+                    <div class="song-artist">by ${song.artist}</div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
